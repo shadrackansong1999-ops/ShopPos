@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>ShopPOS Cloud — Owner Dashboard</title>
+<style>
+/* ════════════════════════════════════════════════════════════════
+   ShopPOS Cloud Dashboard — Owner Remote Access
+   Works on desktop + mobile browsers, no build step needed.
+════════════════════════════════════════════════════════════════ */
+:root {
+  --bg:          #0F1523;
+  --panel:       #1A2035;
+  --card:        #1E2640;
+  --border:      #2A3450;
+  --accent:      #4F8EF7;
+  --green:       #27D98A;
+  --red:         #F75F5F;
+  --amber:       #F5A623;
+  --purple:      #A78BFA;
+  --text:        #E8EDF5;
+  --muted:       #8892A4;
+  --font:        'Segoe UI', system-ui, sans-serif;
+  --r:           10px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;font-family:var(--font);font-size:14px;background:var(--bg);color:var(--text)}
+button{cursor:pointer;font-family:var(--font)}
+input{font-family:var(--font)}
+
+/* ── Login ─────────────────────────────────────────────────────*/
+#login-screen{
+  display:flex;align-items:center;justify-content:center;
+  min-height:100vh;padding:20px;
+  background:linear-gradient(135deg,#0A0E1A 0%,#111827 50%,#0F1523 100%);
+}
+.login-box{
+  background:var(--card);border:1px solid var(--border);
+  border-radius:16px;padding:44px 36px;width:380px;max-width:100%;
+  box-shadow:0 16px 64px rgba(0,0,0,.5);
+}
+.login-logo{font-size:40px;text-align:center;margin-bottom:10px}
+.login-title{font-size:20px;font-weight:800;text-align:center;margin-bottom:4px}
+.login-sub{font-size:13px;color:var(--muted);text-align:center;margin-bottom:28px}
+.fgroup{margin-bottom:14px}
+.fgroup label{display:block;font-size:11px;font-weight:700;text-transform:uppercase;
+  letter-spacing:.06em;color:var(--muted);margin-bottom:5px}
+.finput{width:100%;padding:10px 13px;background:#111827;border:1px solid var(--border);
+  border-radius:8px;color:var(--text);font-size:14px;outline:none;
+  transition:border-color .2s,box-shadow .2s}
+.finput:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(79,142,247,.2)}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:10px 18px;border:none;
+  border-radius:8px;font-size:13px;font-weight:700;transition:filter .15s,transform .1s;
+  white-space:nowrap;cursor:pointer}
+.btn:hover{filter:brightness(1.1)}.btn:active{transform:scale(.97)}
+.btn:disabled{opacity:.45;pointer-events:none}
+.btn-accent{background:var(--accent);color:#fff}
+.btn-ghost{background:rgba(255,255,255,.07);color:var(--text)}
+.btn-danger{background:var(--red);color:#fff}
+.btn-green{background:var(--green);color:#111}
+.btn-block{width:100%;justify-content:center;padding:12px}
+.btn-sm{padding:5px 10px;font-size:12px}
+.banner-error{background:rgba(247,95,95,.12);border:1px solid rgba(247,95,95,.3);
+  color:var(--red);padding:10px 14px;border-radius:8px;font-size:13px;margin-bottom:14px}
+.relay-note{font-size:11px;color:var(--muted);text-align:center;margin-top:14px;line-height:1.5}
+.relay-note a{color:var(--accent)}
+
+/* ── App shell ─────────────────────────────────────────────────*/
+#app{display:none;min-height:100vh;flex-direction:column}
+#app.active{display:flex}
+
+.topbar{
+  height:52px;background:var(--panel);
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 20px;flex-shrink:0;position:sticky;top:0;z-index:100;
+}
+.topbar-left{display:flex;align-items:center;gap:10px}
+.topbar-logo{font-size:22px}
+.topbar-title{font-size:15px;font-weight:800}
+.topbar-shop{font-size:12px;color:var(--muted)}
+.topbar-right{display:flex;align-items:center;gap:8px}
+.status-dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+.status-dot.online{background:var(--green);animation:pulse 2s infinite}
+.status-dot.offline{background:#4A5568}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.last-seen{font-size:11px;color:var(--muted)}
+
+/* ── Nav tabs ──────────────────────────────────────────────────*/
+.nav-tabs{
+  background:var(--panel);border-bottom:1px solid var(--border);
+  display:flex;overflow-x:auto;flex-shrink:0;
+  scrollbar-width:none;
+}
+.nav-tabs::-webkit-scrollbar{display:none}
+.tab{
+  padding:12px 18px;font-size:13px;font-weight:600;
+  color:var(--muted);border:none;background:none;
+  border-bottom:2px solid transparent;white-space:nowrap;
+  transition:color .15s,border-color .15s;cursor:pointer;
+}
+.tab:hover{color:var(--text)}
+.tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+
+/* ── Content ───────────────────────────────────────────────────*/
+.main{flex:1;overflow-y:auto;padding:20px}
+.main::-webkit-scrollbar{width:6px}
+.main::-webkit-scrollbar-thumb{background:#2A3450;border-radius:3px}
+
+.page{display:none}
+.page.active{display:block}
+
+/* ── Cards & KPIs ──────────────────────────────────────────────*/
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);overflow:hidden}
+.card-hdr{
+  padding:14px 18px;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+}
+.card-hdr-title{font-size:13px;font-weight:700}
+.card-body{padding:18px}
+
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;margin-bottom:18px}
+.kpi{
+  background:var(--card);border:1px solid var(--border);
+  border-radius:var(--r);padding:16px;
+  border-left:4px solid var(--kpi-c,var(--accent));
+  position:relative;transition:transform .15s;
+}
+.kpi:hover{transform:translateY(-2px)}
+.kpi-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-bottom:6px}
+.kpi-value{font-size:22px;font-weight:900;color:var(--text)}
+.kpi-sub{font-size:11px;color:var(--muted);margin-top:3px}
+
+/* ── Table ─────────────────────────────────────────────────────*/
+.tbl-wrap{overflow-x:auto}
+table.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl thead th{
+  padding:9px 14px;text-align:left;
+  background:rgba(255,255,255,.03);
+  border-bottom:1px solid var(--border);
+  font-size:10px;font-weight:700;text-transform:uppercase;
+  letter-spacing:.07em;color:var(--muted);white-space:nowrap;
+}
+.tbl tbody td{padding:10px 14px;border-bottom:1px solid var(--border);vertical-align:middle}
+.tbl tbody tr:hover{background:rgba(255,255,255,.02)}
+.tbl tbody tr:last-child td{border-bottom:none}
+
+/* ── Badge ─────────────────────────────────────────────────────*/
+.badge{
+  display:inline-flex;align-items:center;padding:2px 8px;
+  border-radius:999px;font-size:11px;font-weight:700;white-space:nowrap;
+}
+.bg{background:rgba(79,142,247,.15);color:var(--accent)}
+.gg{background:rgba(39,217,138,.15);color:var(--green)}
+.rr{background:rgba(247,95,95,.15);color:var(--red)}
+.aa{background:rgba(245,166,35,.15);color:var(--amber)}
+.pp{background:rgba(167,139,250,.15);color:var(--purple)}
+
+/* ── Live feed ─────────────────────────────────────────────────*/
+.feed-item{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:10px 18px;border-bottom:1px solid var(--border);
+  transition:background .1s;
+}
+.feed-item:hover{background:rgba(255,255,255,.02)}
+.feed-item:last-child{border-bottom:none}
+.feed-item.new{animation:flashIn .6s ease}
+@keyframes flashIn{from{background:rgba(79,142,247,.15)}to{background:transparent}}
+.fi-left{display:flex;flex-direction:column;gap:2px}
+.fi-invoice{font-size:13px;font-weight:700;color:var(--accent)}
+.fi-meta{font-size:11px;color:var(--muted)}
+.fi-right{text-align:right}
+.fi-amount{font-size:15px;font-weight:800}
+.fi-time{font-size:11px;color:var(--muted)}
+
+/* ── Chart canvas ──────────────────────────────────────────────*/
+.chart-wrap{height:180px;position:relative}
+
+/* ── Grid 2-col ────────────────────────────────────────────────*/
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+@media(max-width:700px){.grid2{grid-template-columns:1fr}}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:14px}
+@media(max-width:800px){.grid3{grid-template-columns:1fr 1fr}}
+@media(max-width:500px){.grid3{grid-template-columns:1fr}}
+
+/* ── Alert badge on tab ────────────────────────────────────────*/
+.alert-badge{
+  display:inline-flex;align-items:center;justify-content:center;
+  background:var(--red);color:#fff;
+  min-width:16px;height:16px;border-radius:999px;
+  font-size:10px;font-weight:800;padding:0 4px;
+  margin-left:4px;
+}
+
+/* ── Misc ──────────────────────────────────────────────────────*/
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:48px;color:var(--muted);gap:10px;text-align:center}
+.empty-icon{font-size:40px;opacity:.4}
+.spinner{width:28px;height:28px;border-radius:50%;border:3px solid var(--border);
+  border-top-color:var(--accent);animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-block{display:flex;align-items:center;justify-content:center;padding:48px;gap:12px;color:var(--muted)}
+.divider{border:none;border-top:1px solid var(--border);margin:14px 0}
+.text-muted{color:var(--muted)}
+.text-accent{color:var(--accent)}
+.text-green{color:var(--green)}
+.text-red{color:var(--red)}
+.text-amber{color:var(--amber)}
+.fw700{font-weight:700}
+.flex-between{display:flex;align-items:center;justify-content:space-between}
+.mt-12{margin-top:12px}
+.mb-14{margin-bottom:14px}
+.refresh-hint{font-size:11px;color:var(--muted);text-align:center;margin-top:10px}
+</style>
+</head>
+<body>
+
+<!-- ── Login screen ──────────────────────────────────────────────────────── -->
+<div id="login-screen">
+  <div class="login-box">
+    <div class="login-logo">🌐</div>
+    <div class="login-title">ShopPOS Cloud</div>
+    <div class="login-sub">Owner Remote Access Dashboard</div>
+    <div id="login-err" class="banner-error" style="display:none"></div>
+    <div class="fgroup">
+      <label>Relay Server URL</label>
+      <input class="finput" id="l-relay" placeholder="https://your-relay.onrender.com"
+             value=""/>
+    </div>
+    <div class="fgroup">
+      <label>Email Address</label>
+      <input class="finput" id="l-email" type="email" placeholder="owner@yourshop.com"/>
+    </div>
+    <div class="fgroup">
+      <label>Password</label>
+      <input class="finput" id="l-pw" type="password" placeholder="••••••••"/>
+    </div>
+    <button class="btn btn-accent btn-block" id="login-btn" onclick="doLogin()">
+      Sign In
+    </button>
+    <div class="relay-note">
+      Don't have a relay yet?
+      <a href="https://render.com" target="_blank">Deploy free on Render</a>
+      or check the
+      <a href="#" onclick="showSetupGuide()">setup guide</a>.
+    </div>
+  </div>
+</div>
+
+<!-- ── App shell ─────────────────────────────────────────────────────────── -->
+<div id="app">
+  <div class="topbar">
+    <div class="topbar-left">
+      <span class="topbar-logo">🌐</span>
+      <div>
+        <div class="topbar-title">ShopPOS Cloud</div>
+        <div class="topbar-shop" id="t-shop"></div>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <span class="status-dot offline" id="status-dot"></span>
+      <span class="last-seen" id="last-seen-lbl">Not connected</span>
+      <button class="btn btn-ghost btn-sm" onclick="refreshAll()">↻</button>
+      <button class="btn btn-ghost btn-sm" onclick="doLogout()">Sign Out</button>
+    </div>
+  </div>
+
+  <div class="nav-tabs">
+    <button class="tab active" data-page="overview"   onclick="switchTab('overview')">📊 Overview</button>
+    <button class="tab"        data-page="live"       onclick="switchTab('live')">⚡ Live Feed</button>
+    <button class="tab"        data-page="cashiers"   onclick="switchTab('cashiers')">👤 Cashiers</button>
+    <button class="tab"        data-page="sales"      onclick="switchTab('sales')">🧾 Sales</button>
+    <button class="tab"        data-page="stock"      onclick="switchTab('stock')">📦 Stock</button>
+    <button class="tab"        data-page="alerts"     onclick="switchTab('alerts')">🔔 Alerts <span id="alert-badge" class="alert-badge" style="display:none">0</span></button>
+    <button class="tab"        data-page="settings"   onclick="switchTab('settings')">⚙️ Setup</button>
+  </div>
+
+  <div class="main">
+
+    <!-- ── Overview ───────────────────────────────────────────────────────── -->
+    <div class="page active" id="page-overview">
+      <div class="kpi-grid" id="ov-kpis">
+        <div class="loading-block" style="grid-column:1/-1"><div class="spinner"></div></div>
+      </div>
+      <div class="grid2">
+        <div class="card">
+          <div class="card-hdr"><span class="card-hdr-title">📈 Revenue — Last 30 Days</span></div>
+          <div class="card-body"><div class="chart-wrap"><canvas id="trend-chart"></canvas></div></div>
+        </div>
+        <div class="card">
+          <div class="card-hdr"><span class="card-hdr-title">💳 By Payment Method</span></div>
+          <div class="card-body" id="ov-payment">
+            <div class="loading-block"><div class="spinner"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="card mb-14">
+        <div class="card-hdr"><span class="card-hdr-title">👤 Cashier Performance — Today</span></div>
+        <div id="ov-cashiers"><div class="loading-block"><div class="spinner"></div></div></div>
+      </div>
+    </div>
+
+    <!-- ── Live Feed ──────────────────────────────────────────────────────── -->
+    <div class="page" id="page-live">
+      <div class="card">
+        <div class="card-hdr">
+          <span class="card-hdr-title">⚡ Live Transaction Feed</span>
+          <div style="display:flex;gap:8px;align-items:center">
+            <span id="feed-count" class="text-muted" style="font-size:12px"></span>
+            <button class="btn btn-ghost btn-sm" onclick="loadLiveFeed()">↻ Refresh</button>
+          </div>
+        </div>
+        <div id="live-feed-body">
+          <div class="loading-block"><div class="spinner"></div></div>
+        </div>
+      </div>
+      <div class="refresh-hint">Auto-refreshes every 30 seconds</div>
+    </div>
+
+    <!-- ── Cashiers ───────────────────────────────────────────────────────── -->
+    <div class="page" id="page-cashiers">
+      <div id="cashier-cards" class="grid3">
+        <div class="loading-block" style="grid-column:1/-1"><div class="spinner"></div></div>
+      </div>
+    </div>
+
+    <!-- ── Sales ──────────────────────────────────────────────────────────── -->
+    <div class="page" id="page-sales">
+      <div class="card">
+        <div class="card-hdr">
+          <span class="card-hdr-title">🧾 Sales History</span>
+          <select class="finput" id="sales-days" style="width:130px;padding:5px 8px;background:#111827"
+                  onchange="loadSalesHistory()">
+            <option value="7">Last 7 days</option>
+            <option value="30" selected>Last 30 days</option>
+            <option value="90">Last 90 days</option>
+          </select>
+        </div>
+        <div id="sales-body"><div class="loading-block"><div class="spinner"></div></div></div>
+      </div>
+    </div>
+
+    <!-- ── Stock ──────────────────────────────────────────────────────────── -->
+    <div class="page" id="page-stock">
+      <div class="card">
+        <div class="card-hdr">
+          <span class="card-hdr-title">📦 Stock Movements</span>
+          <button class="btn btn-ghost btn-sm" onclick="loadStockMovements()">↻</button>
+        </div>
+        <div id="stock-body"><div class="loading-block"><div class="spinner"></div></div></div>
+      </div>
+    </div>
+
+    <!-- ── Alerts ─────────────────────────────────────────────────────────── -->
+    <div class="page" id="page-alerts">
+      <div class="card">
+        <div class="card-hdr">
+          <span class="card-hdr-title">🔔 Alerts</span>
+          <button class="btn btn-ghost btn-sm" onclick="markAlertsRead()">✓ Mark all read</button>
+        </div>
+        <div id="alerts-body"><div class="loading-block"><div class="spinner"></div></div></div>
+      </div>
+    </div>
+
+    <!-- ── Settings / Setup ───────────────────────────────────────────────── -->
+    <div class="page" id="page-settings">
+      <div class="grid2">
+        <div class="card">
+          <div class="card-hdr"><span class="card-hdr-title">🔗 Connection</span></div>
+          <div class="card-body" id="settings-profile">
+            <div class="loading-block"><div class="spinner"></div></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-hdr"><span class="card-hdr-title">📖 Desktop Setup Guide</span></div>
+          <div class="card-body" id="setup-guide-body">
+            <div style="font-size:13px;line-height:1.8;color:var(--muted)">
+              <strong style="color:var(--text)">Step 1 — Deploy the relay server</strong><br/>
+              Click the button below to deploy the ShopPOS relay API to Render for free.<br/><br/>
+              <strong style="color:var(--text)">Step 2 — Enable remote in ShopPOS desktop</strong><br/>
+              Open ShopPOS → Settings → Remote Access → enter your relay URL,
+              email and password, then click Enable.<br/><br/>
+              <strong style="color:var(--text)">Step 3 — Sign in here</strong><br/>
+              Use the same email and password you set in step 2.<br/><br/>
+              <strong style="color:var(--text)">Step 4 — Bookmark this page</strong><br/>
+              Access it from any browser, anywhere in the world.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- end .main -->
+</div><!-- end #app -->
+
+<script>
+/* ══════════════════════════════════════════════════════════════
+   ShopPOS Cloud Dashboard — Client JS
+══════════════════════════════════════════════════════════════ */
+
+let RELAY     = '';
+let TOKEN     = '';
+let SHOP_NAME = '';
+let _liveTimer= null;
+
+// ── Persist session ──────────────────────────────────────────────────────────
+function _save() {
+  try {
+    sessionStorage.setItem('spc', JSON.stringify({ RELAY, TOKEN, SHOP_NAME }));
+  } catch(_){}
+}
+function _restore() {
+  try {
+    const d = JSON.parse(sessionStorage.getItem('spc') || 'null');
+    if (d) { RELAY = d.RELAY; TOKEN = d.TOKEN; SHOP_NAME = d.SHOP_NAME; return true; }
+  } catch(_){}
+  return false;
+}
+
+// ── API helper ───────────────────────────────────────────────────────────────
+async function api(path, opts = {}) {
+  try {
+    const res = await fetch(RELAY + path, {
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': TOKEN ? `Bearer ${TOKEN}` : '',
+        ...(opts.headers || {}),
+      },
+      ...opts,
+    });
+    return await res.json();
+  } catch(e) {
+    return { ok: false, error: e.message };
+  }
+}
+
+// ── Currency ─────────────────────────────────────────────────────────────────
+function fmt(n) {
+  const v = parseFloat(n) || 0;
+  return 'GHS ' + v.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+function fmtTime(s) { return s ? (s.slice(11, 16) || '—') : '—'; }
+function fmtDate(s) { return s ? s.slice(0, 10) : '—'; }
+function fmtDT(s)   { return s ? s.slice(0, 16).replace('T', ' ') : '—'; }
+
+// ── Login ────────────────────────────────────────────────────────────────────
+async function doLogin() {
+  const relay = document.getElementById('l-relay').value.trim().replace(/\/$/, '');
+  const email = document.getElementById('l-email').value.trim();
+  const pw    = document.getElementById('l-pw').value;
+  const errEl = document.getElementById('login-err');
+  const btn   = document.getElementById('login-btn');
+  errEl.style.display = 'none';
+
+  if (!relay || !email || !pw) {
+    errEl.textContent = 'Please fill all fields.';
+    errEl.style.display = 'block';
+    return;
+  }
+
+  // Hash password client-side (matches relay's sha256 check)
+  const pwHash = await sha256(pw);
+
+  btn.disabled = true; btn.textContent = 'Signing in…';
+  RELAY = relay;
+
+  const r = await api('/api/owner/login', {
+    method: 'POST',
+    body: JSON.stringify({ email, password: pwHash }),
+  });
+
+  btn.disabled = false; btn.textContent = 'Sign In';
+
+  if (r.ok) {
+    TOKEN     = r.token;
+    SHOP_NAME = r.shop_name;
+    _save();
+    initApp();
+  } else {
+    errEl.textContent = r.error || 'Login failed. Check relay URL and credentials.';
+    errEl.style.display = 'block';
+  }
+}
+
+async function sha256(msg) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(msg));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  // Restore saved relay URL
+  try {
+    const saved = localStorage.getItem('spc-relay');
+    if (saved) document.getElementById('l-relay').value = saved;
+  } catch(_){}
+
+  if (_restore() && TOKEN) initApp();
+
+  document.getElementById('l-pw').addEventListener('keydown', e => {
+    if (e.key === 'Enter') doLogin();
+  });
+});
+
+async function doLogout() {
+  await api('/api/owner/logout', { method: 'POST' });
+  TOKEN = ''; RELAY = ''; SHOP_NAME = '';
+  try { sessionStorage.removeItem('spc'); } catch(_){}
+  clearInterval(_liveTimer);
+  document.getElementById('app').classList.remove('active');
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('login-screen').style.display = 'flex';
+}
+
+// ── App init ─────────────────────────────────────────────────────────────────
+function initApp() {
+  try { localStorage.setItem('spc-relay', RELAY); } catch(_){}
+  document.getElementById('login-screen').style.display = 'none';
+  const appEl = document.getElementById('app');
+  appEl.style.display = 'flex';
+  appEl.classList.add('active');
+  document.getElementById('t-shop').textContent = SHOP_NAME;
+  refreshAll();
+  if (_liveTimer) clearInterval(_liveTimer);
+  _liveTimer = setInterval(() => {
+    if (document.getElementById('page-live').classList.contains('active')) {
+      loadLiveFeed();
+    }
+    loadSummary(); // refresh status dot
+  }, 30000);
+}
+
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelector(`.tab[data-page="${name}"]`)?.classList.add('active');
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById(`page-${name}`)?.classList.add('active');
+
+  const loaders = {
+    overview: refreshAll,
+    live:     loadLiveFeed,
+    cashiers: loadCashiers,
+    sales:    loadSalesHistory,
+    stock:    loadStockMovements,
+    alerts:   loadAlerts,
+    settings: loadSettings,
+  };
+  loaders[name]?.();
+}
+
+async function refreshAll() {
+  await Promise.all([loadSummary(), loadTrend()]);
+}
+
+// ── Summary ──────────────────────────────────────────────────────────────────
+async function loadSummary() {
+  const r = await api('/api/dashboard/summary');
+  if (!r.ok) return;
+  const d = r.data || r;
+
+  // Status dot
+  const dot  = document.getElementById('status-dot');
+  const lbl  = document.getElementById('last-seen-lbl');
+  const seen = d.last_seen;
+  if (seen) {
+    const diff = (Date.now() - new Date(seen + 'Z').getTime()) / 60000;
+    dot.className = 'status-dot ' + (diff < 3 ? 'online' : 'offline');
+    lbl.textContent = diff < 1 ? 'Just now' :
+                      diff < 60 ? `${Math.round(diff)}m ago` :
+                      `${Math.round(diff/60)}h ago`;
+  }
+
+  // Alerts badge
+  const badge = document.getElementById('alert-badge');
+  if (d.unread_alerts > 0) {
+    badge.textContent = d.unread_alerts;
+    badge.style.display = 'inline-flex';
+  } else {
+    badge.style.display = 'none';
+  }
+
+  // KPIs
+  const kpis = [
+    { icon:'💰', label:"Today's Revenue",    value: fmt(d.total_revenue),        c:'#4F8EF7' },
+    { icon:'🧾', label:'Sales Today',         value: (d.num_sales||0).toString(), c:'#27D98A' },
+    { icon:'🏷️', label:'Discounts Given',     value: fmt(d.total_discounts),      c:'#F5A623' },
+    { icon:'⚠️', label:'Low Stock Items',     value: (d.low_stock_count||0).toString(), c:'#F75F5F' },
+    { icon:'🔔', label:'Unread Alerts',       value: (d.unread_alerts||0).toString(),   c:'#A78BFA' },
+  ];
+
+  const grid = document.getElementById('ov-kpis');
+  grid.innerHTML = kpis.map(k => `
+    <div class="kpi" style="--kpi-c:${k.c}">
+      <div class="kpi-label">${k.label}</div>
+      <div class="kpi-value">${k.value}</div>
+    </div>`).join('');
+
+  // Payment breakdown
+  const payEl = document.getElementById('ov-payment');
+  const pays  = d.by_payment || [];
+  if (!pays.length) {
+    payEl.innerHTML = '<div class="empty"><div class="empty-icon">💳</div><span>No transactions yet today</span></div>';
+  } else {
+    payEl.innerHTML = `<table class="tbl"><thead><tr>
+      <th>Method</th><th>Sales</th><th>Revenue</th>
+    </tr></thead><tbody>
+      ${pays.map(p=>`<tr>
+        <td><span class="badge bg">${p.method}</span></td>
+        <td>${p.count}</td>
+        <td><strong class="text-green">${fmt(p.revenue)}</strong></td>
+      </tr>`).join('')}
+    </tbody></table>`;
+  }
+
+  // Cashiers overview
+  const cashEl  = document.getElementById('ov-cashiers');
+  const cashiers= d.by_cashier || [];
+  if (!cashiers.length) {
+    cashEl.innerHTML = '<div class="empty"><span>No cashier activity today</span></div>';
+  } else {
+    cashEl.innerHTML = `<table class="tbl"><thead><tr>
+      <th>Cashier</th><th>Sales</th><th>Revenue</th>
+    </tr></thead><tbody>
+      ${cashiers.map(c=>`<tr>
+        <td><strong>${c.cashier}</strong></td>
+        <td>${c.txn}</td>
+        <td><strong class="text-accent">${fmt(c.revenue)}</strong></td>
+      </tr>`).join('')}
+    </tbody></table>`;
+  }
+}
+
+// ── Trend chart ───────────────────────────────────────────────────────────────
+async function loadTrend() {
+  const r = await api('/api/dashboard/sales-trend');
+  if (!r.ok) return;
+  drawTrendChart(r.data || []);
+}
+
+function drawTrendChart(data) {
+  const canvas = document.getElementById('trend-chart');
+  if (!canvas) return;
+  const W = canvas.parentElement.offsetWidth || 500;
+  const H = 170;
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext('2d');
+
+  if (!data.length) {
+    ctx.fillStyle = '#8892A4';
+    ctx.font = '13px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('No data yet', W/2, H/2);
+    return;
+  }
+
+  const vals = data.map(d => parseFloat(d.revenue)||0);
+  const maxV = Math.max(...vals, 1);
+  const n    = data.length;
+  const PAD  = { l:50, r:12, t:12, b:32 };
+  const slotW= (W - PAD.l - PAD.r) / Math.max(n, 1);
+  const barW = Math.max(6, slotW * 0.55);
+  const yPx  = v => PAD.t + (H - PAD.t - PAD.b) * (1 - v/maxV);
+
+  // Grid
+  for (let i=0; i<=3; i++) {
+    const y = yPx(maxV*i/3);
+    ctx.strokeStyle = '#2A3450'; ctx.setLineDash([3,4]); ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(PAD.l,y); ctx.lineTo(W-PAD.r,y); ctx.stroke();
+    ctx.setLineDash([]);
+    const v = maxV*i/3;
+    const lbl = v>=1000 ? `${(v/1000).toFixed(1)}k` : Math.round(v).toString();
+    ctx.fillStyle='#8892A4'; ctx.font='9px sans-serif'; ctx.textAlign='right';
+    ctx.fillText(lbl, PAD.l-5, y+4);
+  }
+
+  // Bars + line
+  const pts = [];
+  data.forEach((d, i) => {
+    const v  = parseFloat(d.revenue)||0;
+    const cx = PAD.l + i*slotW + slotW/2;
+    const ty = yPx(v);
+    const bot= H - PAD.b;
+    ctx.fillStyle = 'rgba(79,142,247,0.2)';
+    ctx.beginPath(); ctx.roundRect(cx-barW/2, ty, barW, bot-ty, [3,3,0,0]); ctx.fill();
+    ctx.fillStyle = '#4F8EF7';
+    ctx.beginPath(); ctx.roundRect(cx-barW/2, ty, barW, Math.min(3,bot-ty), [3,3,0,0]); ctx.fill();
+    pts.push([cx, ty]);
+    if (n <= 12 || i % Math.max(1, Math.floor(n/8)) === 0) {
+      ctx.fillStyle='#8892A4'; ctx.font='9px sans-serif'; ctx.textAlign='center';
+      ctx.fillText((d.day||'').slice(5), cx, H-PAD.b+14);
+    }
+  });
+
+  if (pts.length >= 2) {
+    ctx.strokeStyle='#27D98A'; ctx.lineWidth=2; ctx.setLineDash([]);
+    ctx.beginPath(); pts.forEach(([x,y],i) => i===0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y)); ctx.stroke();
+    pts.forEach(([x,y]) => {
+      ctx.beginPath(); ctx.arc(x, y, 3, 0, Math.PI*2);
+      ctx.fillStyle='#27D98A'; ctx.fill();
+    });
+  }
+}
+
+// ── Live feed ─────────────────────────────────────────────────────────────────
+let _prevFeedCount = 0;
+async function loadLiveFeed() {
+  const r = await api('/api/dashboard/live-feed');
+  const el = document.getElementById('live-feed-body');
+  if (!el) return;
+  const rows = r.data || r.ok ? (r.data || []) : [];
+
+  document.getElementById('feed-count').textContent = `${rows.length} transactions`;
+
+  if (!rows.length) {
+    el.innerHTML = '<div class="empty"><div class="empty-icon">⚡</div><span>No transactions yet</span></div>';
+    return;
+  }
+
+  const isNew = i => i < (rows.length - _prevFeedCount);
+  el.innerHTML = rows.slice(0, 60).map((s, i) => `
+    <div class="feed-item ${isNew(i) ? 'new' : ''}">
+      <div class="fi-left">
+        <span class="fi-invoice">${s.invoice}</span>
+        <span class="fi-meta">${s.cashier || '—'} · ${s.customer_name || 'Walk-in'} · <span class="badge ${s.status==='completed'?'gg':'rr'}">${s.status}</span></span>
+      </div>
+      <div class="fi-right">
+        <div class="fi-amount text-green">${fmt(s.total)}</div>
+        <div class="fi-time">${s.payment_method} · ${fmtTime(s.local_ts)}</div>
+      </div>
+    </div>`).join('');
+  _prevFeedCount = rows.length;
+}
+
+// ── Cashiers ─────────────────────────────────────────────────────────────────
+async function loadCashiers() {
+  const r  = await api('/api/dashboard/cashier-performance');
+  const el = document.getElementById('cashier-cards');
+  const cs = r.ok ? (r.data || []) : [];
+  const COLS = ['#4F8EF7','#27D98A','#F5A623','#A78BFA','#2DD4BF','#F75F5F'];
+
+  if (!cs.length) {
+    el.innerHTML = '<div class="empty" style="grid-column:1/-1"><div class="empty-icon">👤</div><span>No cashier data for today</span></div>';
+    return;
+  }
+
+  el.innerHTML = cs.map((c, i) => {
+    const color = COLS[i % COLS.length];
+    return `
+      <div class="card" style="border-left:4px solid ${color}">
+        <div class="card-body">
+          <div style="font-size:15px;font-weight:800;margin-bottom:4px">${c.cashier}</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px">
+            <div>
+              <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em">Revenue</div>
+              <div style="font-size:20px;font-weight:800;color:${color}">${fmt(c.revenue)}</div>
+            </div>
+            <div>
+              <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em">Sales</div>
+              <div style="font-size:20px;font-weight:800">${c.txn}</div>
+            </div>
+          </div>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+// ── Sales history ─────────────────────────────────────────────────────────────
+async function loadSalesHistory() {
+  const days = document.getElementById('sales-days')?.value || 30;
+  const r    = await api(`/api/dashboard/sales-history?days=${days}`);
+  const el   = document.getElementById('sales-body');
+  const rows = r.ok ? (r.data || []) : [];
+
+  if (!rows.length) {
+    el.innerHTML = '<div class="empty"><div class="empty-icon">🧾</div><span>No sales in this period</span></div>';
+    return;
+  }
+
+  const totalRev = rows.filter(r=>r.status==='completed').reduce((s,r)=>s+parseFloat(r.total||0),0);
+  const completed= rows.filter(r=>r.status==='completed').length;
+
+  el.innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:0;border-bottom:1px solid var(--border)">
+      <div style="padding:14px 18px;text-align:center;border-right:1px solid var(--border)">
+        <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em">Revenue</div>
+        <div style="font-size:18px;font-weight:800;color:var(--accent)">${fmt(totalRev)}</div>
+      </div>
+      <div style="padding:14px 18px;text-align:center;border-right:1px solid var(--border)">
+        <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em">Transactions</div>
+        <div style="font-size:18px;font-weight:800">${completed}</div>
+      </div>
+      <div style="padding:14px 18px;text-align:center">
+        <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em">Period</div>
+        <div style="font-size:14px;font-weight:700">${days} days</div>
+      </div>
+    </div>
+    <div class="tbl-wrap">
+      <table class="tbl"><thead><tr>
+        <th>Invoice</th><th>Date</th><th>Customer</th><th>Cashier</th>
+        <th>Total</th><th>Method</th><th>Status</th>
+      </tr></thead><tbody>
+        ${rows.slice(0,200).map(s=>`<tr>
+          <td><strong class="text-accent">${s.invoice}</strong></td>
+          <td class="text-muted">${fmtDT(s.local_ts)}</td>
+          <td>${s.customer_name||'Walk-in'}</td>
+          <td>${s.cashier||'—'}</td>
+          <td><strong class="text-green">${fmt(s.total)}</strong></td>
+          <td><span class="badge bg">${s.payment_method||'—'}</span></td>
+          <td><span class="badge ${s.status==='completed'?'gg':'rr'}">${s.status}</span></td>
+        </tr>`).join('')}
+      </tbody></table>
+    </div>`;
+}
+
+// ── Stock movements ───────────────────────────────────────────────────────────
+async function loadStockMovements() {
+  const r  = await api('/api/dashboard/stock-movements');
+  const el = document.getElementById('stock-body');
+  const rows= r.ok ? (r.data || []) : [];
+
+  if (!rows.length) {
+    el.innerHTML = '<div class="empty"><div class="empty-icon">📦</div><span>No stock movements recorded</span></div>';
+    return;
+  }
+
+  el.innerHTML = `<div class="tbl-wrap"><table class="tbl"><thead><tr>
+    <th>Product</th><th>Type</th><th>Qty</th><th>Reference</th><th>Notes</th><th>Date</th>
+  </tr></thead><tbody>
+    ${rows.map(m=>`<tr>
+      <td><strong>${m.product_name||'—'}</strong></td>
+      <td><span class="badge ${m.movement_type==='sale'?'rr':m.movement_type==='restock'?'gg':'bg'}">${m.movement_type}</span></td>
+      <td><span class="${m.quantity>=0?'text-green':'text-red'}">${m.quantity>=0?'+':''}${m.quantity}</span></td>
+      <td class="text-muted">${m.reference||'—'}</td>
+      <td class="text-muted">${m.notes||'—'}</td>
+      <td class="text-muted">${fmtDT(m.local_ts)}</td>
+    </tr>`).join('')}
+  </tbody></table></div>`;
+}
+
+// ── Alerts ────────────────────────────────────────────────────────────────────
+async function loadAlerts() {
+  const r  = await api('/api/dashboard/alerts');
+  const el = document.getElementById('alerts-body');
+  const rows= r.ok ? (r.data || []) : [];
+
+  // Reset badge
+  document.getElementById('alert-badge').style.display = 'none';
+
+  if (!rows.length) {
+    el.innerHTML = '<div class="empty"><div class="empty-icon">🔔</div><span>No alerts</span></div>';
+    return;
+  }
+
+  el.innerHTML = rows.map(a => {
+    const low = a.payload || [];
+    const isRead = a.is_read;
+    return `
+      <div style="padding:16px 18px;border-bottom:1px solid var(--border);${!isRead?'background:rgba(247,95,95,.04)':''}">
+        <div class="flex-between mb-12" style="margin-bottom:8px">
+          <div style="display:flex;align-items:center;gap:8px">
+            ${!isRead ? '<span class="badge rr">New</span>' : ''}
+            <span class="badge ${a.alert_type==='low_stock'?'aa':'bg'}">${a.alert_type}</span>
+          </div>
+          <span class="text-muted" style="font-size:11px">${fmtDT(a.created_at)}</span>
+        </div>
+        ${a.alert_type === 'low_stock' && low.length ? `
+          <div style="font-size:12px;color:var(--muted)">
+            ${low.slice(0,5).map(p=>`
+              <span style="margin-right:12px">⚠ <strong style="color:var(--amber)">${p.name}</strong> (${p.quantity} ${p.unit||''})</span>
+            `).join('')}
+            ${low.length > 5 ? `<span class="text-muted">+${low.length-5} more</span>` : ''}
+          </div>` : ''}
+      </div>`;
+  }).join('');
+}
+
+async function markAlertsRead() {
+  const r = await api('/api/dashboard/alerts/read-all', { method: 'POST' });
+  if (r.ok) { loadAlerts(); }
+}
+
+// ── Settings ─────────────────────────────────────────────────────────────────
+async function loadSettings() {
+  const r  = await api('/api/dashboard/profile');
+  const el = document.getElementById('settings-profile');
+  if (!r.ok || !r.data) { el.innerHTML = '<div class="text-muted">Could not load profile</div>'; return; }
+  const p = r.data;
+  el.innerHTML = `
+    <div style="display:flex;flex-direction:column;gap:12px;font-size:13px">
+      <div class="flex-between"><span class="text-muted">Shop ID</span>
+        <code style="background:#111827;padding:3px 8px;border-radius:4px;font-size:11px">${p.id}</code></div>
+      <div class="flex-between"><span class="text-muted">Shop Name</span><strong>${p.name}</strong></div>
+      <div class="flex-between"><span class="text-muted">Owner Email</span><span>${p.owner_email}</span></div>
+      <div class="flex-between"><span class="text-muted">Relay URL</span>
+        <span style="font-size:11px;word-break:break-all">${RELAY}</span></div>
+      <div class="flex-between"><span class="text-muted">Last desktop sync</span>
+        <span>${p.last_seen ? fmtDT(p.last_seen) : 'Never'}</span></div>
+      <div class="flex-between"><span class="text-muted">Registered</span>
+        <span>${fmtDate(p.created_at)}</span></div>
+      <hr class="divider"/>
+      <button class="btn btn-danger btn-sm" onclick="doLogout()">Sign Out</button>
+    </div>`;
+}
+
+function showSetupGuide() {
+  switchTab('settings');
+}
+</script>
+</body>
+</html>
